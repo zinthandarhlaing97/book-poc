@@ -133,7 +133,10 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const currentHref = context.resolvedUrl || `/book/${encodeURIComponent(id)}`;
   if (id.startsWith("OL")) {
     try {
-      const apiBook = await getOpenLibraryBookByKey(id);
+      const [apiBook, recommendations] = await Promise.all([
+        getOpenLibraryBookByKey(id),
+        getOpenLibraryRecommendations(id, 3),
+      ]);
       const queryValue = (key: string) => {
         const value = context.query[key];
         return typeof value === "string" ? value : "";
@@ -147,7 +150,6 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         published: queryValue("published") || apiBook.published,
         isbn: queryValue("isbn") || apiBook.isbn,
       } : null;
-      const recommendations = await getOpenLibraryRecommendations(id, 3);
       return { props: { book, openLibrary: null, recommendations, returnHref, currentHref } };
     } catch {
       return { props: { book: null, openLibrary: null, recommendations: [], returnHref, currentHref } };

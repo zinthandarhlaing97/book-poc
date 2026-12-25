@@ -61,6 +61,20 @@ type OpenLibraryEdition = {
 
 type OpenLibraryEditionsResponse = { entries?: OpenLibraryEdition[] };
 
+type OpenLibraryFetchInit = RequestInit & {
+  next?: { revalidate?: number };
+};
+
+async function fetchOpenLibrary(
+  url: string,
+  init: OpenLibraryFetchInit = {},
+  timeoutMs = 2500,
+): Promise<Response> {
+  // Keep the timeout signal attached to the response body too. fetch() resolves
+  // when headers arrive, while response.json() can otherwise hang indefinitely.
+  return fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+}
+
 function stableId(key: string): number {
   let hash = 0;
   for (let index = 0; index < key.length; index += 1) {
@@ -81,45 +95,41 @@ export async function getOpenLibraryBooks(limit = 30, page = 1, sort: OpenLibrar
   if (sort === "popular" || sort === "best-seller") params.set("sort", "editions");
   if (sort === "new") params.set("sort", "new");
   if (sort === "title") params.set("sort", "title");
-  let response: Response | undefined;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      response = await fetch(`https://openlibrary.org/search.json?${params}`, {
-        next: { revalidate: 3600 },
-        headers: { Accept: "application/json" },
-      });
-    } catch (error) {
-      if (attempt === 2) throw error;
-    }
-    if (response?.ok) break;
-    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  let data: OpenLibrarySearchResponse | undefined;
+  try {
+    const response = await fetchOpenLibrary(`https://openlibrary.org/search.json?${params}`, {
+      next: { revalidate: 3600 },
+      headers: { Accept: "application/json" },
+    }, 6000);
+    if (response.ok) data = (await response.json()) as OpenLibrarySearchResponse;
+  } catch {
+    // Fall through to the lighter subject endpoint on network or timeout errors.
   }
-  let data: OpenLibrarySearchResponse;
-  if (response?.ok) {
-    data = (await response.json()) as OpenLibrarySearchResponse;
-  } else {
+  if (!data) {
     // Open Library's search endpoint can temporarily return 503. The Subjects API
     // provides real work records without relying on that search service.
     const offset = (page - 1) * limit;
-    const subjectResponse = await fetch(`https://openlibrary.org/subjects/fiction.json?limit=${limit}&offset=${offset}`, {
-      next: { revalidate: 3600 },
-      headers: { Accept: "application/json" },
-    });
-    if (!subjectResponse.ok) {
-      throw new Error(`Open Library returned ${response?.status || "no response"} for search and ${subjectResponse.status} for subjects`);
+    try {
+      const subjectResponse = await fetchOpenLibrary(`https://openlibrary.org/subjects/fiction.json?limit=${limit}&offset=${offset}`, {
+        next: { revalidate: 3600 },
+        headers: { Accept: "application/json" },
+      }, 1800);
+      if (!subjectResponse.ok) throw new Error(`Open Library subjects returned ${subjectResponse.status}`);
+      const subjectData = (await subjectResponse.json()) as OpenLibrarySubjectResponse;
+      data = {
+        numFound: subjectData.work_count,
+        docs: (subjectData.works || []).map((work) => ({
+          key: work.key,
+          title: work.title,
+          author_name: work.authors?.map((author) => author.name || "").filter(Boolean),
+          first_publish_year: work.first_publish_year,
+          cover_i: work.cover_id,
+          subject: work.subject,
+        })),
+      };
+    } catch {
+      throw new Error("Open Library did not respond before the request deadline");
     }
-    const subjectData = (await subjectResponse.json()) as OpenLibrarySubjectResponse;
-    data = {
-      numFound: subjectData.work_count,
-      docs: (subjectData.works || []).map((work) => ({
-        key: work.key,
-        title: work.title,
-        author_name: work.authors?.map((author) => author.name || "").filter(Boolean),
-        first_publish_year: work.first_publish_year,
-        cover_i: work.cover_id,
-        subject: work.subject,
-      })),
-    };
   }
   let books: IBookData[] = (data.docs || [])
     .filter((item) => item.key && item.title)
@@ -177,7 +187,7 @@ export async function getOpenLibraryBooks(limit = 30, page = 1, sort: OpenLibrar
 export async function getOpenLibraryBookByKey(key: string): Promise<IBookData | null> {
   if (!/^OL\w+[WM]$/.test(key)) return null;
   const recordPath = key.endsWith("M") ? `/books/${key}` : `/works/${key}`;
-  const response = await fetch(`https://openlibrary.org${recordPath}.json`);
+  const response = await fetchOpenLibrary(`https://openlibrary.org${recordPath}.json`);
   if (!response.ok) return null;
 
   const record = (await response.json()) as OpenLibraryRecord;
@@ -187,7 +197,7 @@ export async function getOpenLibraryBookByKey(key: string): Promise<IBookData | 
   let workRecord = record;
   if (key.endsWith("M") && workKey) {
     try {
-      const workResponse = await fetch(`https://openlibrary.org${workKey}.json`);
+      const workResponse = await fetchOpenLibrary(`https://openlibrary.org${workKey}.json`);
       if (workResponse.ok) workRecord = (await workResponse.json()) as OpenLibraryRecord;
     } catch {
       workRecord = record;
@@ -197,7 +207,7 @@ export async function getOpenLibraryBookByKey(key: string): Promise<IBookData | 
   let relatedEdition: OpenLibraryEdition | undefined;
   if (workKey) {
     try {
-      const editionsResponse = await fetch(`https://openlibrary.org${workKey}/editions.json?limit=100`);
+      const editionsResponse = await fetchOpenLibrary(`https://openlibrary.org${workKey}/editions.json?limit=100`);
       if (editionsResponse.ok) {
         const editions = (await editionsResponse.json()) as OpenLibraryEditionsResponse;
         const availableEditions = editions.entries || [];
@@ -226,7 +236,7 @@ export async function getOpenLibraryBookByKey(key: string): Promise<IBookData | 
     .filter((authorKey): authorKey is string => Boolean(authorKey));
   const authorNames = await Promise.all(authorKeys.slice(0, 3).map(async (authorKey) => {
     try {
-      const authorResponse = await fetch(`https://openlibrary.org${authorKey}.json`);
+      const authorResponse = await fetchOpenLibrary(`https://openlibrary.org${authorKey}.json`);
       if (!authorResponse.ok) return null;
       const author = (await authorResponse.json()) as { name?: string };
       return author.name || null;
@@ -259,13 +269,13 @@ export async function getOpenLibraryBookByKey(key: string): Promise<IBookData | 
 export async function getOpenLibraryRecommendations(key: string, limit = 3): Promise<IBookData[]> {
   try {
     const recordPath = key.endsWith("M") ? `/books/${key}` : `/works/${key}`;
-    const recordResponse = await fetch(`https://openlibrary.org${recordPath}.json`);
+    const recordResponse = await fetchOpenLibrary(`https://openlibrary.org${recordPath}.json`);
     if (!recordResponse.ok) return [];
     const record = (await recordResponse.json()) as OpenLibraryRecord;
     const workKey = key.endsWith("W") ? recordPath : record.works?.[0]?.key;
     if (!workKey) return [];
 
-    const workResponse = await fetch(`https://openlibrary.org${workKey}.json`);
+    const workResponse = await fetchOpenLibrary(`https://openlibrary.org${workKey}.json`);
     if (!workResponse.ok) return [];
     const work = (await workResponse.json()) as OpenLibraryRecord;
     const subjects = work.subjects || work.subject || [];
@@ -273,7 +283,7 @@ export async function getOpenLibraryRecommendations(key: string, limit = 3): Pro
     if (!subject) return [];
 
     const subjectKey = subject.toLowerCase().trim().replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "");
-    const subjectResponse = await fetch(`https://openlibrary.org/subjects/${encodeURIComponent(subjectKey)}.json?limit=20`);
+    const subjectResponse = await fetchOpenLibrary(`https://openlibrary.org/subjects/${encodeURIComponent(subjectKey)}.json?limit=20`);
     if (!subjectResponse.ok) return [];
     const subjectData = (await subjectResponse.json()) as OpenLibrarySubjectResponse;
     const currentWorkId = workKey.split("/").pop();
@@ -314,7 +324,7 @@ export async function findOpenLibraryBook(
       fields: "key,edition_key,cover_i",
       limit: "1",
     });
-    const response = await fetch(
+    const response = await fetchOpenLibrary(
       `https://openlibrary.org/search.json?${params}`,
     );
     if (!response.ok) return null;

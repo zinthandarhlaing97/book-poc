@@ -8,6 +8,8 @@ export interface IBookData {
   image: string;
   published: string;
   publisher: string;
+  openLibraryUrl?: string;
+  openLibraryKey?: string;
 }
 
 export interface IBookResponse {
@@ -15,4 +17,13 @@ export interface IBookResponse {
   status: string;
   code: string;
   data: IBookData[];
+  pagination?: {
+    page: number;
+    pageSize: number;
+    count: number;
+    totalCount: number;
+    totalPages: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+  };
 }

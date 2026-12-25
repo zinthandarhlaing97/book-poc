@@ -1,0 +1,151 @@
+.backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(25, 38, 45, .58);
+  backdrop-filter: blur(5px);
+  animation: appear .24s ease both;
+}
+
+.popup {
+  position: relative;
+  display: grid;
+  width: min(760px, 100%);
+  grid-template-columns: .88fr 1.12fr;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .68);
+  border-radius: 22px;
+  background: #f7f3e9;
+  box-shadow: 0 28px 90px rgba(13, 30, 40, .28);
+  animation: settle .32s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.close {
+  position: absolute;
+  z-index: 3;
+  top: .8rem;
+  right: .8rem;
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border: 1px solid rgba(40, 92, 130, .15);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .82);
+  color: #273039;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
+}
+
+.close:hover { transform: rotate(90deg); background: white; }
+.close:focus-visible, .action:focus-visible { outline: 3px solid #d49f43; outline-offset: 3px; }
+
+.treeScene {
+  position: relative;
+  min-height: 370px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 36%, #376b83 0, #214c68 50%, #17374e 100%);
+}
+
+.treeScene::before,
+.treeScene::after {
+  position: absolute;
+  content: "";
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 50%;
+}
+
+.treeScene::before { width: 280px; height: 280px; }
+.treeScene::after { width: 330px; height: 330px; }
+
+.treeGroup { position: relative; z-index: 1; width: 225px; height: 330px; }
+.tree {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 225px;
+  height: 285px;
+  transform-origin: 50% 92%;
+  animation: sway 4.2s ease-in-out infinite;
+}
+
+.branch { position: absolute; left: 50%; display: block; transform: translateX(-50%); background: linear-gradient(120deg, #4e8d71, #24614f 68%, #194b43); filter: drop-shadow(0 8px 6px rgba(8, 29, 31, .18)); }
+.branchTop { z-index: 3; top: 27px; width: 112px; height: 108px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.branchMiddle { z-index: 2; top: 91px; width: 170px; height: 136px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.branchBottom { z-index: 1; top: 145px; width: 225px; height: 140px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.star { position: absolute; z-index: 7; top: 5px; left: 92px; width: 40px; height: 40px; background: linear-gradient(145deg, #ffe89b, #e7b84f); clip-path: polygon(50% 0%, 61% 34%, 98% 35%, 68% 57%, 79% 95%, 50% 73%, 21% 95%, 32% 57%, 2% 35%, 39% 34%); filter: drop-shadow(0 0 12px rgba(244, 203, 114, .8)); animation: glow 1.8s ease-in-out infinite alternate; }
+.garland { position: absolute; inset: 0; width: 225px; height: 250px; overflow: visible; pointer-events: none; }
+.garlandBack { z-index: 0; }
+.garlandFront { z-index: 4; }
+.garland path { fill: none; stroke: #f0d27c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 3 5; filter: drop-shadow(0 0 4px rgba(255, 222, 124, .9)); animation: shimmer 1.25s linear infinite; }
+.light { position: absolute; z-index: 5; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.68); border-radius: 50%; box-shadow: 0 0 8px currentColor, 0 0 15px currentColor; animation: twinkle 1.15s ease-in-out infinite alternate; }
+.lightOne { top: 110px; left: 56px; color: #f2a18e; background: #f2a18e; }
+.lightTwo { top: 144px; left: 144px; color: #f3d27a; background: #f3d27a; animation-delay: .35s; }
+.lightThree { top: 177px; left: 82px; color: #a8d8e8; background: #a8d8e8; animation-delay: .7s; }
+.lightFour { top: 210px; left: 168px; color: #f2a18e; background: #f2a18e; animation-delay: .5s; }
+.lightFive { top: 239px; left: 48px; color: #f3d27a; background: #f3d27a; animation-delay: .9s; }
+.lightSix { top: 86px; left: 143px; color: #c2e0bb; background: #c2e0bb; animation-delay: .55s; }
+.lightSeven { top: 162px; left: 49px; color: #c2e0bb; background: #c2e0bb; animation-delay: .2s; }
+.lightEight { top: 224px; left: 121px; color: #a8d8e8; background: #a8d8e8; animation-delay: .8s; }
+.trunk { position: absolute; z-index: 8; left: 96px; bottom: 0; width: 34px; height: 42px; border-radius: 3px 3px 7px 7px; background: linear-gradient(90deg, #76513c, #a8754d 55%, #694835); }
+
+.presentRow { position: absolute; z-index: 2; bottom: 0; left: 50%; display: flex; align-items: end; gap: 7px; transform: translateX(-50%); }
+.presentRow span { position: relative; display: block; width: 42px; height: 30px; border-radius: 3px; background: #d97867; box-shadow: inset 15px 0 rgba(255,255,255,.1); }
+.presentRow span::before { position: absolute; content: ""; top: -7px; left: -3px; width: 48px; height: 8px; border-radius: 2px; background: #e9957c; }
+.presentRow span::after { position: absolute; content: ""; top: 0; left: 18px; width: 7px; height: 100%; background: #f4d284; }
+.presentRow span:nth-child(2) { width: 34px; height: 43px; background: #e8bd68; }
+.presentRow span:nth-child(2)::before { width: 40px; background: #f0cf85; }
+.presentRow span:nth-child(3) { background: #d97867; }
+.presentBow { position: absolute; z-index: 3; top: -13px; left: calc(50% - 3px); width: 6px; height: 7px; border-radius: 50%; background: #f6d98e; }
+.presentBow::before, .presentBow::after { position: absolute; top: -3px; width: 11px; height: 8px; content: ""; border: 2px solid #f6d98e; border-radius: 8px 3px 8px 3px; }
+.presentBow::before { right: 3px; transform: rotate(22deg); }
+.presentBow::after { left: 3px; transform: rotate(-22deg) scaleX(-1); }
+
+.snow { position: absolute; z-index: 2; color: rgba(255,255,255,.76); animation: drift 5s ease-in-out infinite; }
+.snowOne { top: 17%; left: 17%; font-size: 16px; }
+.snowTwo { top: 29%; right: 15%; font-size: 21px; animation-delay: -1.2s; }
+.snowThree { top: 64%; left: 11%; font-size: 12px; animation-delay: -2.5s; }
+.snowFour { top: 70%; right: 13%; font-size: 16px; animation-delay: -3.2s; }
+
+.message { align-self: center; padding: 3rem 2.5rem 2.35rem; }
+.eyebrow { margin-bottom: .85rem; color: #2b6285; font-size: .67rem; font-weight: 850; letter-spacing: .16em; }
+.message h2 { max-width: 11ch; color: #242a30; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.05; letter-spacing: -.045em; }
+.copy { margin-top: 1.05rem; color: #626d72; font-size: .91rem; line-height: 1.7; }
+.action { display: inline-flex; align-items: center; gap: .65rem; margin-top: 1.45rem; padding: .8rem 1rem; border: 0; border-radius: 9px; background: #285c82; color: white; font: inherit; font-size: .82rem; font-weight: 750; cursor: pointer; transition: transform .18s ease, background .18s ease; }
+.action:hover { transform: translateY(-2px); background: #214d6d; }
+.signature { margin-top: 1.1rem; color: #858b8c; font-size: .72rem; }
+
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settle { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes glow { from { opacity: .75; transform: scale(.94); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes twinkle { from { opacity: .62; transform: scale(.82); } to { opacity: 1; transform: scale(1.15); } }
+@keyframes shimmer { to { stroke-dashoffset: -32; } }
+@keyframes drift { 0%, 100% { transform: translate3d(0, -5px, 0) rotate(0); opacity: .5; } 50% { transform: translate3d(5px, 8px, 0) rotate(20deg); opacity: 1; } }
+@media (max-width: 620px) {
+  .backdrop { padding: .85rem; }
+  .popup { max-width: 430px; max-height: calc(100dvh - 1.7rem); grid-template-columns: 1fr; grid-template-rows: 250px auto; overflow-y: auto; border-radius: 18px; }
+  .treeScene { min-height: 250px; }
+  .treeScene::before { width: 170px; height: 170px; }
+  .treeScene::after { width: 210px; height: 210px; }
+  .treeGroup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.68); transform-origin: center; }
+  .message { padding: 1.45rem 1.5rem 1.55rem; }
+  .eyebrow { margin-bottom: .55rem; }
+  .message h2 { max-width: 14ch; font-size: 2rem; }
+  .copy { margin-top: .7rem; font-size: .85rem; }
+  .action { margin-top: 1rem; }
+  .signature { margin-top: .8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop, .popup, .tree, .star, .light, .snow, .garland path { animation: none; }
+}

@@ -1,19 +1,21 @@
 .card { min-width: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid rgba(40,92,130,.12); border-radius: 17px; background: rgba(255,255,255,.88); box-shadow: 0 5px 18px rgba(38,54,66,.045); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .card:hover { transform: translateY(-4px); border-color: rgba(40,92,130,.28); box-shadow: 0 14px 30px rgba(38,54,66,.12); }
-.cover { position: relative; isolation: isolate; min-height: 205px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 1.2rem 1.25rem; color: #f7f2e6; background: linear-gradient(145deg, #2c6287, #193d59); }
+.cover { position: relative; isolation: isolate; height: 178px; min-height: 178px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 1rem 1.05rem; color: #f7f2e6; background: linear-gradient(145deg, #2c6287, #193d59); }
+.coverImage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
+.coverImageLoaded { opacity: 1; }
 .cover::before { position: absolute; z-index: -1; content: ""; width: 185px; height: 185px; right: -37px; bottom: -93px; border: 1px solid rgba(255,255,255,.32); border-radius: 50%; box-shadow: 0 0 0 17px rgba(255,255,255,.04), 0 0 0 37px rgba(255,255,255,.04); }
 .coverKicker { font-size: .62rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; opacity: .78; }
-.coverTitle { max-width: 90%; margin-top: auto; font-family: Georgia, serif; font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 700; line-height: 1.08; text-wrap: balance; }
+.coverTitle { max-width: 90%; margin-top: auto; font-family: Georgia, serif; font-size: clamp(1.15rem, 1.5vw, 1.5rem); font-weight: 700; line-height: 1.08; text-wrap: balance; }
 .coverAuthor { margin-top: .55rem; font-size: .76rem; opacity: .82; }
 .coverMark { position: absolute; right: 1rem; top: 2.1rem; font-size: 2.5rem; opacity: .32; }
-.content { flex: 1; display: flex; flex-direction: column; padding: 1.05rem 1.1rem 1.15rem; }
+.content { flex: 1; display: flex; flex-direction: column; padding: .9rem .95rem 1rem; }
 .bookHeading { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
 .bookHeading h3 { color: var(--text-color); font-size: 1rem; line-height: 1.35; }
 .bookHeading h6 { margin-top: .25rem; color: #6c7479; font-size: .78rem; font-weight: 600; }
 .saveButton { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #e7e4dd; border-radius: 50%; background: white; color: var(--accent-color); font-size: 1.2rem; cursor: pointer; transition: .18s ease; }
 .saveButton:hover { border-color: var(--accent-color); transform: scale(1.06); }
 .saveButton.isSaved { border-color: #d47b69; background: #fff3ef; color: #c45c4c; }
-.description { display: -webkit-box; overflow: hidden; margin-top: .8rem; color: #626b70; font-size: .79rem; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.description { display: -webkit-box; overflow: hidden; margin-top: .65rem; color: #626b70; font-size: .77rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: .85rem 0 1rem; }
 .tags span { max-width: 100%; overflow: hidden; padding: .28rem .55rem; border: 1px solid rgba(40,92,130,.09); border-radius: 999px; color: #54616a; font-size: .65rem; text-overflow: ellipsis; white-space: nowrap; }
 .tags span:first-child { border-color: transparent; background: #e9f0f2; color: #315a72; font-weight: 700; }
@@ -21,4 +23,6 @@
 .underline { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem 0 0; color: var(--accent-color); font-size: .82rem; font-weight: 750; text-decoration: none; }
 .underline::after { content: "↗"; transition: transform .2s ease; }
 .underline:hover::after { transform: translate(2px,-2px); }
+.externalLink { display: inline-flex; align-items: center; gap: .25rem; padding: .4rem 0 0; color: #6b747a; font-size: .78rem; font-weight: 650; text-decoration: none; }
+.externalLink:hover { color: var(--accent-color); text-decoration: underline; }
 .underline:focus-visible, .saveButton:focus-visible { outline: 3px solid #d49f43; outline-offset: 3px; }

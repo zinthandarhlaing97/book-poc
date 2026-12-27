@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Layout from "@/components/Layout";
 import { getBooks } from "@/services/books.service";
-import { findOpenLibraryBook, getOpenLibraryBookByKey, getOpenLibraryRecommendations } from "@/services/openLibrary.service";
+import { findOpenLibraryBook, getOpenLibraryBookDetails } from "@/services/openLibrary.service";
 import { IBookData } from "@/types/book";
 import { GetServerSideProps } from "next";
 import styles from "../../../styles/BookPage.module.css";
@@ -124,6 +124,8 @@ export default function BookDetailsPage({ book, openLibrary, recommendations = [
   );
 }
 
+export const config = { maxDuration: 30 };
+
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const id = String(context.params?.id || "");
   const requestedReturnHref = typeof context.query.from === "string" ? context.query.from : "";
@@ -133,10 +135,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const currentHref = context.resolvedUrl || `/book/${encodeURIComponent(id)}`;
   if (id.startsWith("OL")) {
     try {
-      const [apiBook, recommendations] = await Promise.all([
-        getOpenLibraryBookByKey(id),
-        getOpenLibraryRecommendations(id, 3),
-      ]);
+      const details = await getOpenLibraryBookDetails(id, 3);
+      const apiBook = details?.book;
+      const recommendations = details?.recommendations ?? [];
       const queryValue = (key: string) => {
         const value = context.query[key];
         return typeof value === "string" ? value : "";
@@ -150,6 +151,10 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         published: queryValue("published") || apiBook.published,
         isbn: queryValue("isbn") || apiBook.isbn,
       } : null;
+      if (book) {
+        // Nothing here is user-specific, so let the CDN reuse it between visitors.
+        context.res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+      }
       return { props: { book, openLibrary: null, recommendations, returnHref, currentHref } };
     } catch {
       return { props: { book: null, openLibrary: null, recommendations: [], returnHref, currentHref } };

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Illustration from "@/components/Illustration";
 import Layout from "@/components/Layout/Layout";
-import { getOpenLibraryBooks } from "@/services/openLibrary.service";
+import { getOpenLibraryBooks, OPEN_LIBRARY_SORTS } from "@/services/openLibrary.service";
 import { IBookResponse } from "@/types/book";
-import styles from "../../styles/BooksPage.module.css";
+import styles from "@/styles/BooksPage.module.css";
 import BookCard from "@/components/BookCard";
 import Link from "next/link";
-import { GetServerSideProps } from "next";
+import { GetStaticPaths, GetStaticProps } from "next";
 import { useRouter } from "next/router";
 import type { OpenLibrarySort } from "@/services/openLibrary.service";
 import SoundWaveLoader from "@/components/SoundWaveLoader";
@@ -170,28 +170,51 @@ export default function Book({ response, dataSource, loadError = false, page, to
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
-  const requestedPage = Number.parseInt(String(context.query.page || "1"), 10);
-  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-  const pageSize = 30;
-  const validSorts: OpenLibrarySort[] = ["popular", "best-seller", "title", "new", "recommended"];
-  const requestedSort = String(context.query.sort || "popular") as OpenLibrarySort;
-  const initialSort = validSorts.includes(requestedSort) ? requestedSort : "popular";
+// Visitors use /book?page=2&sort=new; next.config.mjs rewrites that to this route
+// so each shelf page can be cached (ISR) instead of waiting on Open Library.
+export const config = { maxDuration: 30 };
+
+const PAGE_SIZE = 30;
+const REVALIDATE_SECONDS = 60 * 60 * 24;
+const FALLBACK_REVALIDATE_SECONDS = 60 * 10;
+
+export const getStaticPaths: GetStaticPaths = () => ({
+  paths: OPEN_LIBRARY_SORTS.map((sort) => ({ params: { sort, page: "1" } })),
+  fallback: "blocking",
+});
+
+export const getStaticProps: GetStaticProps<BookPageProps> = async ({ params }) => {
+  const initialSort = OPEN_LIBRARY_SORTS.find((item) => item === params?.sort);
+  const page = Number(params?.page);
+  if (!initialSort || !Number.isSafeInteger(page) || page < 1) return { notFound: true };
+
   try {
-    const response = await getOpenLibraryBooks(pageSize, page, initialSort);
-    const currentPage = response.pagination?.page ?? page;
-    const totalPages = response.pagination?.totalPages ?? Math.max(1, Math.ceil(response.total / pageSize));
-    return { props: { response, dataSource: "open-library" as const, page: currentPage, totalPages, initialSort } };
-  } catch {
+    const response = await getOpenLibraryBooks(PAGE_SIZE, page, initialSort);
+    return {
+      props: {
+        response,
+        dataSource: "open-library",
+        page,
+        totalPages: response.pagination?.totalPages ?? 1,
+        initialSort,
+      },
+      // The fallback source ignores the requested sort, so replace it sooner.
+      revalidate: response.code === "open-library" ? REVALIDATE_SECONDS : FALLBACK_REVALIDATE_SECONDS,
+    };
+  } catch (error) {
+    // At runtime, throwing makes Next keep serving the last good copy of the page.
+    // A build must not fail because Open Library is down, so retry soon instead.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
     return {
       props: {
         response: { total: 0, status: "unavailable", code: "open-library", data: [] },
-        dataSource: "open-library" as const,
+        dataSource: "open-library",
         loadError: true,
         page,
         totalPages: 1,
         initialSort,
       },
+      revalidate: 10,
     };
   }
 };

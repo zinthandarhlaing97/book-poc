@@ -17,7 +17,8 @@ export default function ChristmasPopup() {
 
   useEffect(() => {
     const now = new Date();
-    if (now.getMonth() !== 11) return;
+    // December 31 belongs to the New Year popup.
+    if (now.getMonth() !== 11 || now.getDate() === 31) return;
     try {
       const seenKey = `${SEEN_KEY_PREFIX}-${now.getFullYear()}`;
       if (window.localStorage.getItem(seenKey) !== "yes") setIsOpen(true);

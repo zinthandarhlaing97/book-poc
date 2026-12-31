@@ -11,6 +11,7 @@ import { useRouter } from "next/router";
 import type { OpenLibrarySort } from "@/services/openLibrary.service";
 import SoundWaveLoader from "@/components/SoundWaveLoader";
 import ChristmasPopup from "@/components/ChristmasPopup/ChristmasPopup";
+import NewYearPopup from "@/components/NewYearPopup/NewYearPopup";
 
 type BookPageProps = {
   response: IBookResponse;
@@ -117,6 +118,7 @@ export default function Book({ response, dataSource, loadError = false, page, to
   return (
     <Layout>
       <ChristmasPopup />
+      <NewYearPopup />
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
           <p className={styles.heroKicker}><span aria-hidden="true" /> THE OPEN LIBRARY COLLECTION</p>
